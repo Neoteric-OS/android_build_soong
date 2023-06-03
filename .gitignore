@@ -3,3 +3,5 @@
 *.ipr
 *.iws
 
+config.bat
+node_modules
