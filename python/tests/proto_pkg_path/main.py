@@ -4,6 +4,8 @@ import unittest
 import mylib.subpackage.proto.test_pb2 as test_pb2
 import mylib.subpackage.proto.common_pb2 as common_pb2
 
+import utils.transport
+import utils.session
 print(sys.path)
 
 class TestProtoWithPkgPath(unittest.TestCase):
