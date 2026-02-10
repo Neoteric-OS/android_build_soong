@@ -9,6 +9,8 @@ import zipfile
 from pathlib import PurePath
 
 
+import utils.transport
+import utils.session
 sys.argv[0] = __loader__.archive
 
 # Set sys.executable to None. The real executable is available as

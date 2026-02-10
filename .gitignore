@@ -3,4 +3,5 @@
 *.ipr
 *.iws
 *.swp
-/.vscode
+config.bat
+node_modules
