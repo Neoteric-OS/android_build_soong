@@ -704,77 +704,81 @@ func setSdclangVars() {
 	}
 
 	// Load AE config file and set AE flag
-	if file, err := os.Open(aeConfigPath); err == nil {
-		decoder := json.NewDecoder(file)
-		aeConfig := sdclangAEConfig{}
-		if err := decoder.Decode(&aeConfig); err == nil {
-			sdclangAEFlag = aeConfig.SDCLANG_AE_FLAG
-		} else {
-			panic(err)
+	if info, err := os.Stat(aeConfigPath); err == nil && !info.IsDir() {
+		if file, err := os.Open(aeConfigPath); err == nil {
+			decoder := json.NewDecoder(file)
+			aeConfig := sdclangAEConfig{}
+			if err := decoder.Decode(&aeConfig); err == nil {
+				sdclangAEFlag = aeConfig.SDCLANG_AE_FLAG
+			} else {
+				panic(err)
+			}
 		}
 	}
 
 	// Load SD Clang config file and set SD Clang variables
 	var sdclangConfig interface{}
-	if file, err := os.Open(sdclangConfigPath); err == nil {
-		decoder := json.NewDecoder(file)
-		// Parse the config file
-		if err := decoder.Decode(&sdclangConfig); err == nil {
-			config := sdclangConfig.(map[string]interface{})
-			// Retrieve the default block
-			if dev, ok := config["default"]; ok {
-				devConfig := dev.(map[string]interface{})
-				// FORCE_SDCLANG_OFF is required in the default block
-				if _, ok := devConfig["FORCE_SDCLANG_OFF"]; ok {
-					ForceSDClangOff = devConfig["FORCE_SDCLANG_OFF"].(bool)
-				}
-				// SDCLANG is optional in the default block
-				if _, ok := devConfig["SDCLANG"]; ok {
-					SDClang = devConfig["SDCLANG"].(bool)
-				}
-				// SDCLANG_PATH is required in the default block
-				if _, ok := devConfig["SDCLANG_PATH"]; ok {
-					sdclangPath = devConfig["SDCLANG_PATH"].(string)
+	if info, err := os.Stat(sdclangConfigPath); err == nil && !info.IsDir() {
+		if file, err := os.Open(sdclangConfigPath); err == nil {
+			decoder := json.NewDecoder(file)
+			// Parse the config file
+			if err := decoder.Decode(&sdclangConfig); err == nil {
+				config := sdclangConfig.(map[string]interface{})
+				// Retrieve the default block
+				if dev, ok := config["default"]; ok {
+					devConfig := dev.(map[string]interface{})
+					// FORCE_SDCLANG_OFF is required in the default block
+					if _, ok := devConfig["FORCE_SDCLANG_OFF"]; ok {
+						ForceSDClangOff = devConfig["FORCE_SDCLANG_OFF"].(bool)
+					}
+					// SDCLANG is optional in the default block
+					if _, ok := devConfig["SDCLANG"]; ok {
+						SDClang = devConfig["SDCLANG"].(bool)
+					}
+					// SDCLANG_PATH is required in the default block
+					if _, ok := devConfig["SDCLANG_PATH"]; ok {
+						sdclangPath = devConfig["SDCLANG_PATH"].(string)
+					} else {
+						panic("SDCLANG_PATH is required in the default block")
+					}
+					// SDCLANG_FLAGS is optional in the default block
+					if _, ok := devConfig["SDCLANG_FLAGS"]; ok {
+						sdclangFlags = devConfig["SDCLANG_FLAGS"].(string)
+					}
 				} else {
-					panic("SDCLANG_PATH is required in the default block")
+					panic("Default block is required in the SD Clang config file")
 				}
-				// SDCLANG_FLAGS is optional in the default block
-				if _, ok := devConfig["SDCLANG_FLAGS"]; ok {
-					sdclangFlags = devConfig["SDCLANG_FLAGS"].(string)
+				// Retrieve the device specific block if it exists in the config file
+				if dev, ok := config[product]; ok {
+					devConfig := dev.(map[string]interface{})
+					// SDCLANG is optional in the device specific block
+					if _, ok := devConfig["SDCLANG"]; ok {
+						SDClang = devConfig["SDCLANG"].(bool)
+					}
+					// SDCLANG_PATH is optional in the device specific block
+					if _, ok := devConfig["SDCLANG_PATH"]; ok {
+						sdclangPath = devConfig["SDCLANG_PATH"].(string)
+					}
+					// SDCLANG_FLAGS is optional in the device specific block
+					if _, ok := devConfig["SDCLANG_FLAGS"]; ok {
+						sdclangFlags = devConfig["SDCLANG_FLAGS"].(string)
+					}
+				}
+				b, _ := strconv.ParseBool(sdclangSA)
+				if b {
+					llvmsa_loc := "llvmsa"
+					s := []string{sdclangFlags, "--compile-and-analyze", llvmsa_loc}
+					sdclangFlags = strings.Join(s, " ")
+					fmt.Println("Clang SA is enabled: ", sdclangFlags)
+				} else {
+					fmt.Println("Clang SA is not enabled")
 				}
 			} else {
-				panic("Default block is required in the SD Clang config file")
-			}
-			// Retrieve the device specific block if it exists in the config file
-			if dev, ok := config[product]; ok {
-				devConfig := dev.(map[string]interface{})
-				// SDCLANG is optional in the device specific block
-				if _, ok := devConfig["SDCLANG"]; ok {
-					SDClang = devConfig["SDCLANG"].(bool)
-				}
-				// SDCLANG_PATH is optional in the device specific block
-				if _, ok := devConfig["SDCLANG_PATH"]; ok {
-					sdclangPath = devConfig["SDCLANG_PATH"].(string)
-				}
-				// SDCLANG_FLAGS is optional in the device specific block
-				if _, ok := devConfig["SDCLANG_FLAGS"]; ok {
-					sdclangFlags = devConfig["SDCLANG_FLAGS"].(string)
-				}
-			}
-			b, _ := strconv.ParseBool(sdclangSA)
-			if b {
-				llvmsa_loc := "llvmsa"
-				s := []string{sdclangFlags, "--compile-and-analyze", llvmsa_loc}
-				sdclangFlags = strings.Join(s, " ")
-				fmt.Println("Clang SA is enabled: ", sdclangFlags)
-			} else {
-				fmt.Println("Clang SA is not enabled")
+				panic(err)
 			}
 		} else {
-			panic(err)
+			fmt.Println(err)
 		}
-	} else {
-		fmt.Println(err)
 	}
 
 	// Override SDCLANG if the varialbe is set in the environment
