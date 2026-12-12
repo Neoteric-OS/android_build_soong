@@ -168,8 +168,9 @@ func AndroidMkWriteTestData(data []android.DataPath, entries *android.AndroidMkE
 	}
 }
 
-func makeOverrideModuleNames(ctx AndroidMkContext, overrides []string) []string {
-	if ctx.Target().NativeBridge == android.NativeBridgeEnabled {
+// MakeOverrideModuleNames adds the native bridge suffix for translated targets.
+func MakeOverrideModuleNames(target android.Target, overrides []string) []string {
+	if target.NativeBridge == android.NativeBridgeEnabled {
 		var result []string
 		for _, override := range overrides {
 			result = append(result, override+NativeBridgeSuffix)
@@ -221,7 +222,7 @@ func (library *libraryDecorator) prepareAndroidMKProviderInfo(config android.Con
 			entries.SetString("LOCAL_SOONG_UNSTRIPPED_BINARY", library.unstrippedOutputFile.String())
 		}
 		if len(library.Properties.Overrides) > 0 {
-			entries.SetString("LOCAL_OVERRIDES_MODULES", strings.Join(makeOverrideModuleNames(ctx, library.Properties.Overrides), " "))
+			entries.SetString("LOCAL_OVERRIDES_MODULES", strings.Join(MakeOverrideModuleNames(ctx.Target(), library.Properties.Overrides), " "))
 		}
 		if len(library.postInstallCmds) > 0 {
 			entries.SetString("LOCAL_POST_INSTALL_CMD", strings.Join(library.postInstallCmds, "&& "))
@@ -331,7 +332,7 @@ func (binary *binaryDecorator) prepareAndroidMKProviderInfo(config android.Confi
 	}
 
 	if len(binary.Properties.Overrides) > 0 {
-		entries.SetString("LOCAL_OVERRIDES_MODULES", strings.Join(makeOverrideModuleNames(ctx, binary.Properties.Overrides), " "))
+		entries.SetString("LOCAL_OVERRIDES_MODULES", strings.Join(MakeOverrideModuleNames(ctx.Target(), binary.Properties.Overrides), " "))
 	}
 	if len(binary.postInstallCmds) > 0 {
 		entries.SetString("LOCAL_POST_INSTALL_CMD", strings.Join(binary.postInstallCmds, "&& "))

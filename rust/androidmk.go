@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 
 	"android/soong/android"
+	"android/soong/cc"
 )
 
 type AndroidMkContext interface {
@@ -90,6 +91,10 @@ func (mod *Module) PrepareAndroidMKProviderInfo(config android.Config) *android.
 
 	if mod.compiler != nil && !mod.compiler.Disabled() {
 		mod.SubAndroidMk(&info.PrimaryInfo, mod.compiler)
+		if _, isBinary := mod.compiler.(*binaryDecorator); isBinary && mod.Device() {
+			overrides := cc.MakeOverrideModuleNames(mod.Target(), mod.Overrides())
+			info.PrimaryInfo.AddStrings("LOCAL_OVERRIDES_MODULES", overrides...)
+		}
 	} else if mod.sourceProvider != nil {
 		// If the compiler is disabled, this is a SourceProvider.
 		mod.SubAndroidMk(&info.PrimaryInfo, mod.sourceProvider)

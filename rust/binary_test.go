@@ -83,6 +83,33 @@ func TestBinaryLinkage(t *testing.T) {
 	}
 }
 
+func TestBinaryAndroidMkOverrides(t *testing.T) {
+	ctx := testRust(t, `
+		rust_binary {
+			name: "replacement",
+			srcs: ["foo.rs"],
+			host_supported: true,
+			overrides: ["old-binary", "legacy-binary"],
+		}
+		rust_test {
+			name: "replacement_test",
+			srcs: ["foo.rs"],
+			overrides: ["old-test"],
+		}
+	`, android.FixtureModifyConfig(android.SetKatiEnabledForTests))
+
+	const overridesVar = "LOCAL_OVERRIDES_MODULES"
+	device := ctx.ModuleForTests(t, "replacement", binaryCoreVariant).Module()
+	host := ctx.ModuleForTests(t, "replacement", "linux_glibc_x86_64").Module()
+	deviceTest := ctx.ModuleForTests(t, "replacement_test", binaryCoreVariant).Module()
+	android.AssertArrayString(t, "device binary overrides", []string{"old-binary", "legacy-binary"},
+		android.AndroidMkInfoForTest(t, ctx, device).PrimaryInfo.EntryMap[overridesVar])
+	android.AssertArrayString(t, "host binary overrides", nil,
+		android.AndroidMkInfoForTest(t, ctx, host).PrimaryInfo.EntryMap[overridesVar])
+	android.AssertArrayString(t, "device test overrides", nil,
+		android.AndroidMkInfoForTest(t, ctx, deviceTest).PrimaryInfo.EntryMap[overridesVar])
+}
+
 // Test that prefer_rlib links in libstd statically as well as rustlibs.
 func TestBinaryPreferRlib(t *testing.T) {
 	ctx := testRust(t, `
