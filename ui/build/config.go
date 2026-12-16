@@ -656,8 +656,7 @@ func newConfig(ctx Context, isDumpVar bool, args ...string) Config {
 	// (to allow for source control that uses something other than numbers),
 	// but must be a single word and a valid file name.
 	//
-	// If no BUILD_NUMBER is set, create a useful "I am an engineering build"
-	// value.  Make it start with a non-digit so that anyone trying to parse
+	// Make it start with a non-digit so that anyone trying to parse
 	// it as an integer will probably get "0". This value used to contain
 	// a timestamp, but now that more dependencies are tracked in order to
 	// reduce the importance of `m installclean`, changing it every build
@@ -671,7 +670,7 @@ func newConfig(ctx Context, isDumpVar bool, args ...string) Config {
 		if username, ok = ret.environ.Get("BUILD_USERNAME"); !ok {
 			ctx.Fatalln("Missing BUILD_USERNAME")
 		}
-		buildNumber = fmt.Sprintf("eng.%.6s", username)
+		buildNumber = fmt.Sprintf("%.10s", username)
 		distFileNameTag = username
 	}
 
